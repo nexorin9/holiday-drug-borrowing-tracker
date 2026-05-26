@@ -1,0 +1,41 @@
+# Environment and virtual environments
+.env
+venv/
+.venv/
+env/
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Data and logs
+data/*.db
+data/*.db-journal
+logs/
+*.log
+
+# Build and distribution
+build/
+dist/
+*.whl
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific (round metadata - should not be in project)
+score.json
+*.tmp
+*.temp

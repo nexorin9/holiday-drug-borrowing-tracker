@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>借药联单 - {{ borrow_id }}</title>
+    <style>
+        @media print {
+            body {
+                margin: 0;
+                padding: 10mm;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .page-break {
+                page-break-after: always;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", "SimHei", "Helvetica Neue", Arial, sans-serif;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .slip-container {
+            border: 2px solid #333;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #333;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin: 0 0 5px 0;
+            color: #333;
+        }
+
+        .header .hospital-name {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .slip-id {
+            text-align: right;
+            font-size: 11px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .section {
+            margin-bottom: 15px;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: bold;
+            border-bottom: 1px solid #999;
+            padding-bottom: 5px;
+            margin-bottom: 10px;
+        }
+
+        .info-grid {
+            display: table;
+            width: 100%;
+        }
+
+        .info-row {
+            display: table-row;
+        }
+
+        .info-label {
+            display: table-cell;
+            width: 30%;
+            padding: 4px 8px;
+            font-weight: bold;
+            background: #f5f5f5;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .info-value {
+            display: table-cell;
+            width: 70%;
+            padding: 4px 8px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .status-pending { background: #ffc107; color: #333; }
+        .status-borrowed { background: #17a2b8; color: #fff; }
+        .status-returned { background: #28a745; color: #fff; }
+        .status-overdue { background: #dc3545; color: #fff; }
+
+        .signature-section {
+            margin-top: 20px;
+            border-top: 1px dashed #999;
+            padding-top: 15px;
+        }
+
+        .signature-grid {
+            display: table;
+            width: 100%;
+        }
+
+        .signature-block {
+            display: table-cell;
+            width: 50%;
+            padding: 10px;
+            vertical-align: top;
+        }
+
+        .signature-label {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .signature-box {
+            border: 1px solid #ccc;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            color: #999;
+            background: #fafafa;
+        }
+
+        .signature-value {
+            font-size: 11px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .footer {
+            margin-top: 20px;
+            padding-top: 10px;
+            border-top: 1px solid #ccc;
+            font-size: 10px;
+            color: #999;
+            text-align: center;
+        }
+
+        .copy-label {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #fff;
+            padding: 0 10px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .copy-container {
+            position: relative;
+            border: 1px solid #333;
+            padding: 15px;
+            margin: 10px 0;
+        }
+
+        .copy-container::before {
+            content: attr(data-copy);
+            position: absolute;
+            top: -10px;
+            left: 20px;
+            background: #fff;
+            padding: 0 8px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .two-copies {
+            display: flex;
+            gap: 20px;
+        }
+
+        .copy-wrapper {
+            flex: 1;
+        }
+
+        .print-button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 4px;
+            margin-top: 20px;
+        }
+
+        .print-button:hover {
+            background: #0056b3;
+        }
+
+        .holiday-note {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 11px;
+            margin-top: 10px;
+        }
+
+        table.record-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        table.record-table th,
+        table.record-table td {
+            border: 1px solid #ddd;
+            padding: 6px 8px;
+            text-align: left;
+        }
+
+        table.record-table th {
+            background: #f5f5f5;
+            font-weight: bold;
+        }
+
+        .page-break {
+            page-break-after: always;
+        }
+    </style>
+</head>
+<body>
+    <div class="no-print" style="text-align: center; margin-bottom: 20px;">
+        <button class="print-button" onclick="window.print()">打印联单</button>
+    </div>
+
+    <div class="two-copies">
+        <!-- 第一联：护士留存 -->
+        <div class="copy-wrapper">
+            <div class="copy-container" data-copy="第一联：护士留存">
+                <div class="header">
+                    <h1>借药联单</h1>
+                    <div class="hospital-name">医疗机构借药管理系统</div>
+                    <div class="slip-id">单号：{{ borrow_id }}</div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">借药信息</div>
+                    <table class="record-table">
+                        <tr>
+                            <th>药品编码</th>
+                            <td>{{ drug_code }}</td>
+                            <th>药品名称</th>
+                            <td>{{ drug_name }}</td>
+                        </tr>
+                        <tr>
+                            <th>借药数量</th>
+                            <td>{{ quantity }}</td>
+                            <th>借药时间</th>
+                            <td>{{ borrow_time }}</td>
+                        </tr>
+                        <tr>
+                            <th>预计归还</th>
+                            <td>{{ expected_return_time }}</td>
+                            <th>实际归还</th>
+                            <td>{{ actual_return_time }}</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">借药人信息</div>
+                    <table class="record-table">
+                        <tr>
+                            <th>科室</th>
+                            <td>{{ borrower_dept }}</td>
+                            <th>工号</th>
+                            <td>{{ borrower_no }}</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">药师确认</div>
+                    <table class="record-table">
+                        <tr>
+                            <th>药师工号</th>
+                            <td>{{ pharmacist_no }}</td>
+                            <th>状态</th>
+                            <td>
+                                <span class="status-badge status-{{ return_status }}">{{ return_status }}</span>
+                            </td>
+                        </tr>
+                    </table>
+                    {% if needs_late_confirmation %}
+                    <div class="holiday-note">
+                        ⚠️ 节假日模式：药师确认后补，签名区待完善
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="signature-section">
+                    <div class="signature-grid">
+                        <div class="signature-block">
+                            <div class="signature-label">借药人签名：</div>
+                            <div class="signature-box">{{ signature_borrower }}</div>
+                            <div class="signature-value">时间：{{ signature_time }}</div>
+                        </div>
+                        <div class="signature-block">
+                            <div class="signature-label">药师签名：</div>
+                            <div class="signature-box">{{ signature_pharmacist }}</div>
+                            <div class="signature-value">时间：</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="footer">
+                    打印时间：{{ print_time }} | 请妥善保管此联单
+                </div>
+            </div>
+        </div>
+
+        <!-- 第二联：药师留存 -->
+        <div class="copy-wrapper">
+            <div class="copy-container" data-copy="第二联：药师留存">
+                <div class="header">
+                    <h1>借药联单</h1>
+                    <div class="hospital-name">医疗机构借药管理系统</div>
+                    <div class="slip-id">单号：{{ borrow_id }}</div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">借药信息</div>
+                    <table class="record-table">
+                        <tr>
+                            <th>药品编码</th>
+                            <td>{{ drug_code }}</td>
+                            <th>药品名称</th>
+                            <td>{{ drug_name }}</td>
+                        </tr>
+                        <tr>
+                            <th>借药数量</th>
+                            <td>{{ quantity }}</td>
+                            <th>借药时间</th>
+                            <td>{{ borrow_time }}</td>
+                        </tr>
+                        <tr>
+                            <th>预计归还</th>
+                            <td>{{ expected_return_time }}</td>
+                            <th>实际归还</th>
+                            <td>{{ actual_return_time }}</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">借药人信息</div>
+                    <table class="record-table">
+                        <tr>
+                            <th>科室</th>
+                            <td>{{ borrower_dept }}</td>
+                            <th>工号</th>
+                            <td>{{ borrower_no }}</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">药师确认</div>
+                    <table class="record-table">
+                        <tr>
+                            <th>药师工号</th>
+                            <td>{{ pharmacist_no }}</td>
+                            <th>状态</th>
+                            <td>
+                                <span class="status-badge status-{{ return_status }}">{{ return_status }}</span>
+                            </td>
+                        </tr>
+                    </table>
+                    {% if needs_late_confirmation %}
+                    <div class="holiday-note">
+                        ⚠️ 节假日模式：药师确认后补，签名区待完善
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="signature-section">
+                    <div class="signature-grid">
+                        <div class="signature-block">
+                            <div class="signature-label">借药人签名：</div>
+                            <div class="signature-box">{{ signature_borrower }}</div>
+                            <div class="signature-value">时间：{{ signature_time }}</div>
+                        </div>
+                        <div class="signature-block">
+                            <div class="signature-label">药师签名：</div>
+                            <div class="signature-box">{{ signature_pharmacist }}</div>
+                            <div class="signature-value">时间：</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="footer">
+                    打印时间：{{ print_time }} | 请妥善保管此联单
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
